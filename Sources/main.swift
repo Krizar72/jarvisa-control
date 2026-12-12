@@ -1,5 +1,6 @@
 import AppKit
 import SwiftUI
+import Carbon
 
 @MainActor
 final class AppDelegate: NSObject, NSApplicationDelegate {
@@ -7,6 +8,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     var model: AppModel!
     var statusItem: NSStatusItem!
     var mcpServer: MCPServer?
+    var snapshotHotKey: EventHotKeyRef?
+    var snapshotHandler: EventHandlerRef?
     let isMCP = CommandLine.arguments.contains("--mcp")
 
     func applicationDidFinishLaunching(_ notification: Notification) {
@@ -18,13 +21,17 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         if !isMCP { window.contentView = NSHostingView(rootView: ContentView(model: model)) }
         window.center()
         window.isReleasedWhenClosed = false
-        if !isMCP {
+        if !isMCP && CommandLine.arguments.contains("--show-window") {
             window.makeKeyAndOrderFront(nil)
             NSApp.activate(ignoringOtherApps: true)
         }
 
         let menu = NSMenu()
         menu.addItem(withTitle: "Mostra Jarvisa Control", action: #selector(showWindow), keyEquivalent: "")
+        if !isMCP {
+            let snapshot = menu.addItem(withTitle: "Snapshot nella chat", action: #selector(takeSnapshot), keyEquivalent: "s")
+            snapshot.keyEquivalentModifierMask = [.command, .option, .control]
+        }
         menu.addItem(withTitle: "STOP controllo", action: #selector(stopControl), keyEquivalent: "")
         menu.addItem(.separator())
         menu.addItem(withTitle: "Esci", action: #selector(quit), keyEquivalent: "q")
@@ -47,6 +54,23 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         editMenu.addItem(withTitle: "Incolla", action: #selector(NSText.paste(_:)), keyEquivalent: "v")
         editMenu.addItem(withTitle: "Seleziona tutto", action: #selector(NSText.selectAll(_:)), keyEquivalent: "a")
         NSApp.mainMenu = mainMenu
+
+        if !isMCP {
+            var eventType = EventTypeSpec(eventClass: OSType(kEventClassKeyboard), eventKind: UInt32(kEventHotKeyPressed))
+            let context = Unmanaged.passUnretained(self).toOpaque()
+            let handlerStatus = InstallEventHandler(GetApplicationEventTarget(), { _, _, context in
+                guard let context else { return OSStatus(eventNotHandledErr) }
+                MainActor.assumeIsolated {
+                    Unmanaged<AppDelegate>.fromOpaque(context).takeUnretainedValue().model.takeSnapshot()
+                }
+                return noErr
+            }, 1, &eventType, context, &snapshotHandler)
+            let keyStatus = RegisterEventHotKey(1, UInt32(cmdKey | optionKey | controlKey),
+                EventHotKeyID(signature: 0x4a415256, id: 1), GetApplicationEventTarget(), 0, &snapshotHotKey)
+            if handlerStatus != noErr || keyStatus != noErr {
+                model.record("Scorciatoia snapshot non disponibile: usa il pulsante Snapshot.")
+            }
+        }
 
         if isMCP {
             mcpServer = MCPServer(model: model)
@@ -91,10 +115,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         if window.contentView == nil { window.contentView = NSHostingView(rootView: ContentView(model: model)) }
         window.makeKeyAndOrderFront(nil); NSApp.activate(ignoringOtherApps: true)
     }
-    @objc func stopControl() { model.emergencyStop(); showWindow() }
+    @objc func takeSnapshot() { model.takeSnapshot() }
+    @objc func stopControl() { model.emergencyStop() }
     @objc func quit() { model.emergencyStop(); NSApp.terminate(nil) }
     func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool { showWindow(); return true }
-    func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool { !isMCP }
+    func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool { false }
 }
 
 extension ProcessInfo {

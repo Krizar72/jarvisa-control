@@ -4,11 +4,23 @@ Native macOS screen capture and mouse/keyboard control, exposed through a local 
 
 This prototype provides an independent execution path when built-in Computer Use/AppShot is unavailable. On the tested Intel Mac, Jarvisa captured the real desktop, clicked native apps and delivered Unicode text from a ChatGPT chat. The existing OpenAI Computer Use issue remains separate and unresolved by these prototype tests.
 
-## Download
+## Download · 12 December 2026
 
-[Download the complete 0.2 package](downloads/Jarvisa-Control-0.2-completo-2026-10-08.zip?raw=true): Universal app, Swift sources, local plugin, tests, connection scripts, instructions and verification summary. [ZIP SHA-256](downloads/Jarvisa-Control-0.2-completo-2026-10-08.zip.sha256). The app is ad hoc signed and is not notarized.
+**[Complete macOS package](https://github.com/Krizar72/jarvisa-control/releases/download/v0.2.1/Jarvisa-Control-0.2.1-completo-2026-12-12.zip)** · [SHA-256](https://github.com/Krizar72/jarvisa-control/releases/download/v0.2.1/Jarvisa-Control-0.2.1-completo-2026-12-12.zip.sha256) · [Installazione in italiano](INSTALLAZIONE.md)
 
-## Verified behavior
+The package version follows the local plugin, **0.2.1**. The prebuilt app is the universal **0.2 (build 2)** used on the maintainer’s Mac. It is ad hoc signed and not notarized. The current Swift sources also include later changes to window startup and local status logging. Rebuilding produces a different executable. See [the package notes](INSTALLAZIONE.md) for the differences and permission requirements.
+
+- **Snapshot** — With Jarvisa running, press Control–Option–Command–S to capture the selected display and paste it into the active ChatGPT composer. Review the image before sending. This replaces the clipboard. If the composer cannot be identified, paste manually.
+- **Lazy MCP startup** — The Ruby relay answers tool discovery from a bundled catalog. The first tool call starts the native server. Later calls on that connection reuse it. Separate active connections can still start separate processes.
+- **Portable plugin** — The launcher resolves the installed plugin under `CODEX_HOME` or `~/.codex`. The app defaults to `~/Applications/Jarvisa Control.app`. Set `JARVISA_APP_PATH` to override it.
+
+The [October 2026 package](https://github.com/Krizar72/jarvisa-control/raw/main/downloads/Jarvisa-Control-0.2-completo-2026-10-08.zip) remains available for comparison.
+
+## December verification
+
+Run `bash ./test.sh` for the core tests and `python3 Tests/lazy_mcp.py` from the extracted package to compare the catalog with the native server. From a repository checkout, build first and pass `--app "dist/Jarvisa Control.app"`. The relay test checks status without capturing the display or enabling input.
+
+## Earlier verification · October 2026
 
 - Tested on Intel x86_64, macOS 26.7.1, one 1536×960 logical-point display. Captures return 1440×900 PNG images.
 - 25 logic checks and 22 tests against the installed native MCP server passed.
@@ -39,7 +51,7 @@ App nativa SwiftUI/AppKit per acquisire lo schermo e inviare eventi di mouse e t
 
 ## Aprire l’app
 
-La copia pronta e verificata si trova in `~/Applications/Jarvisa Control.app`. Il bundle compilato è anche in `dist/Jarvisa Control.app`. L’app è firmata localmente ad hoc; non è notarizzata per la distribuzione pubblica.
+Copia `App/Jarvisa Control.app` dallo ZIP in `~/Applications`. La compilazione dai sorgenti crea `dist/Jarvisa Control.app`. L’app è firmata localmente ad hoc; non è notarizzata per la distribuzione pubblica.
 
 La copia in `~/Applications` evita i metadati aggiunti dal file provider alla cartella di lavoro sincronizzata, che nella verifica locale interferivano con la firma del bundle dentro `dist`.
 
@@ -62,7 +74,7 @@ codex plugin marketplace add ./plugin-marketplace --json
 codex plugin add jarvisa-control@jarvisa-local --json
 ```
 
-Una nuova chat Codex deve caricare il plugin installato. Il server viene avviato dalla copia in `~/Applications/Jarvisa Control.app`; `JARVISA_APP_PATH` permette di usare un’altra copia. In modalità `--mcp` la finestra rimane chiusa; l’icona nella barra dei menu permette di mostrarla o fermare il controllo. EOF sul canale del client chiude il processo e disabilita il controllo.
+Il plugin 0.2.1 usa Ruby per elencare i nove strumenti senza avviare l’app. Alla prima chiamata di uno strumento il server viene avviato dalla copia in `~/Applications/Jarvisa Control.app`; `JARVISA_APP_PATH` permette di usare un’altra copia. In modalità `--mcp` la finestra rimane chiusa; l’icona nella barra dei menu permette di mostrarla o fermare il controllo. EOF sul canale del client chiude il processo e disabilita il controllo.
 
 Per ChatGPT, crea un tunnel in [OpenAI Platform](https://platform.openai.com/settings/organization/tunnels) e usa una chiave runtime con permessi Tunnels Read + Use, associata all’account/workspace corretto. La chiave va inserita localmente, mai in una chat. Il client ufficiale è installato in `~/Library/Application Support/JarvisaControl/tunnel-client/` e il suo archivio è stato verificato con il checksum della release ufficiale.
 
@@ -109,9 +121,19 @@ Per la prova completa, dopo aver autorizzato l’app: apri TextEdit con un docum
 - `Sources/CaptureEngine.swift`: ScreenCaptureKit, filtro schermo con esclusione dell’app, conversione Core Image e aggiornamenti dell’anteprima.
 - `Sources/ControlCore.swift`: conversione coordinate e costruzione degli eventi Core Graphics.
 - `Sources/AppModel.swift`: permessi, conto alla rovescia cancellabile, attivazione dell’app, blocco su cambio destinazione e salvataggio PNG.
+- `Sources/ChatSnapshotDestination.swift` — verifica del campo di composizione e incolla dello snapshot.
 - `Sources/ContentView.swift`: interfaccia SwiftUI in italiano.
 - `Sources/main.swift`: ciclo di vita AppKit, finestra, menu e rendering di verifica.
 - `Sources/MCPServer.swift`: protocollo stdio, strumenti, validazione, cancellazione e risposte PNG.
 - `Tests/mcp_smoke.py`: test sul server installato, screenshot reale e input opzionale in un nuovo documento TextEdit.
 
 Riferimenti Apple: [ScreenCaptureKit](https://developer.apple.com/documentation/screencapturekit), [coordinate degli schermi](https://developer.apple.com/documentation/coregraphics/cgdisplaybounds(_:)), [permesso Accessibilità](https://developer.apple.com/documentation/applicationservices/1459186-axisprocesstrustedwithoptions), [eventi Unicode](https://developer.apple.com/documentation/coregraphics/cgevent/keyboardsetunicodestring(stringlength:unicodestring:)).
+
+
+### Snapshot da tastiera
+
+Con l’app Jarvisa Control aperta, **⌃⌥⌘S** (Control + Option + Command + S) acquisisce un nuovo fotogramma dello schermo selezionato e lo allega al messaggio della conversazione attualmente aperta nell’app ChatGPT, in modalità Chat, Work o Codex. Funziona anche mentre un’altra app è in primo piano, con Registrazione schermo e Accessibilità attive. Non richiede l’avvio dell’anteprima e non salva un PNG sulla Scrivania.
+
+L’immagine passa attraverso gli appunti. Jarvisa porta ChatGPT in primo piano, individua il campo della chat mediante Accessibilità e incolla soltanto dopo aver verificato il focus. Non invia automaticamente il messaggio. Se ChatGPT non è aperta o il campo non è riconoscibile, mostra l’errore e lascia l’immagine negli appunti per l’incolla manuale. Non seleziona una conversazione diversa da quella attiva.
+
+La scorciatoia è gestita solo dall’app, per evitare acquisizioni duplicate dai processi del plugin. Il pulsante separato **Salva PNG** continua a permettere un salvataggio manuale.

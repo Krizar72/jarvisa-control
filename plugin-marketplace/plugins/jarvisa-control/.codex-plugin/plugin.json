@@ -1,6 +1,6 @@
 {
   "name": "jarvisa-control",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "Acquisisce lo schermo e controlla mouse e tastiera sul Mac con Jarvisa Control.",
   "author": {
     "name": "Krizar"

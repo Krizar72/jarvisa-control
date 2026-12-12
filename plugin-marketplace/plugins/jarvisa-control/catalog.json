@@ -1,0 +1,249 @@
+{
+  "initialize": {
+    "capabilities": {
+      "tools": {
+        "listChanged": false
+      }
+    },
+    "instructions": "Local Mac tools. Query status and running apps first. Input requires explicit enable_control and an exact target_app bundle identifier. Mouse coordinates are logical points on the selected display, not image pixels. Escape or stop_control cancels input. Input tools report event posting; verify effects with a fresh screenshot.",
+    "protocolVersion": "2025-11-25",
+    "serverInfo": {
+      "name": "jarvisa-control",
+      "title": "Jarvisa Control",
+      "version": "0.2.0"
+    }
+  },
+  "versions": [
+    "2025-11-25",
+    "2025-06-18",
+    "2025-03-26",
+    "2024-11-05"
+  ],
+  "tools": [
+    {
+      "annotations": {
+        "destructiveHint": false,
+        "openWorldHint": false,
+        "readOnlyHint": true
+      },
+      "description": "Read the Mac permissions, control state and latest action result. Does not request permissions or send input.",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {},
+        "required": [],
+        "type": "object"
+      },
+      "name": "get_status",
+      "title": "Stato di Jarvisa"
+    },
+    {
+      "annotations": {
+        "destructiveHint": false,
+        "openWorldHint": false,
+        "readOnlyHint": true
+      },
+      "description": "List connected displays, logical dimensions and global origins for accurate coordinates.",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {},
+        "required": [],
+        "type": "object"
+      },
+      "name": "list_displays",
+      "title": "Schermi del Mac"
+    },
+    {
+      "annotations": {
+        "destructiveHint": false,
+        "openWorldHint": false,
+        "readOnlyHint": true
+      },
+      "description": "List running user apps and their exact bundle identifiers for input targeting.",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {},
+        "required": [],
+        "type": "object"
+      },
+      "name": "list_apps",
+      "title": "App aperte"
+    },
+    {
+      "annotations": {
+        "destructiveHint": false,
+        "openWorldHint": false,
+        "readOnlyHint": true
+      },
+      "description": "Capture a fresh real screenshot from the selected display. Returns a PNG and logical dimensions. Stops the capture after the frame; images are not saved on disk. Use to inspect the screen or verify an action.",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "display_id": {
+            "maximum": 4294967295,
+            "minimum": 1,
+            "type": "integer"
+          }
+        },
+        "required": [],
+        "type": "object"
+      },
+      "name": "capture_screen",
+      "title": "Acquisisci schermo"
+    },
+    {
+      "annotations": {
+        "destructiveHint": false,
+        "openWorldHint": false,
+        "readOnlyHint": false
+      },
+      "description": "Enable mouse and keyboard control for this plugin session when the user has requested Mac control. Required before input and again after Escape or STOP. Does not itself post input.",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {},
+        "required": [],
+        "type": "object"
+      },
+      "name": "enable_control",
+      "title": "Abilita controllo"
+    },
+    {
+      "annotations": {
+        "destructiveHint": false,
+        "openWorldHint": false,
+        "readOnlyHint": false
+      },
+      "description": "Immediately cancel pending input or typing and disable control. Always available, even while another request is running.",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {},
+        "required": [],
+        "type": "object"
+      },
+      "name": "stop_control",
+      "title": "Ferma controllo"
+    },
+    {
+      "annotations": {
+        "destructiveHint": true,
+        "openWorldHint": false,
+        "readOnlyHint": false
+      },
+      "description": "Move or click the mouse in the exact target app after a cancellable 3-second countdown. Coordinates are logical points relative to the selected display, not image pixels. Requires enable_control. Reports posting, not delivery.",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "action": {
+            "enum": [
+              "move",
+              "click",
+              "double_click",
+              "right_click"
+            ],
+            "type": "string"
+          },
+          "display_id": {
+            "maximum": 4294967295,
+            "minimum": 1,
+            "type": "integer"
+          },
+          "target_app": {
+            "description": "Exact bundle_id from list_apps; never guess. The app must already be running.",
+            "maxLength": 256,
+            "minLength": 1,
+            "type": "string"
+          },
+          "x": {
+            "minimum": 0,
+            "type": "number"
+          },
+          "y": {
+            "minimum": 0,
+            "type": "number"
+          }
+        },
+        "required": [
+          "target_app",
+          "x",
+          "y",
+          "action"
+        ],
+        "type": "object"
+      },
+      "name": "mouse",
+      "title": "Mouse sul Mac"
+    },
+    {
+      "annotations": {
+        "destructiveHint": true,
+        "openWorldHint": false,
+        "readOnlyHint": false
+      },
+      "description": "Type Unicode text into the focused field of the exact target app after a 3-second countdown. Click the intended field first. Stops if focus changes. Maximum 1000 UTF-16 units per call. Requires enable_control.",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "target_app": {
+            "description": "Exact bundle_id from list_apps; never guess. The app must already be running.",
+            "maxLength": 256,
+            "minLength": 1,
+            "type": "string"
+          },
+          "text": {
+            "maxLength": 1000,
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "required": [
+          "target_app",
+          "text"
+        ],
+        "type": "object"
+      },
+      "name": "type_text",
+      "title": "Scrivi testo"
+    },
+    {
+      "annotations": {
+        "destructiveHint": true,
+        "openWorldHint": false,
+        "readOnlyHint": false
+      },
+      "description": "Send a key or standard Command shortcut to the exact target app after a cancellable 3-second countdown. Requires enable_control. Verify the effect with capture_screen.",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "key": {
+            "enum": [
+              "backspace",
+              "copy",
+              "down",
+              "enter",
+              "escape",
+              "left",
+              "paste",
+              "right",
+              "select_all",
+              "tab",
+              "up"
+            ],
+            "type": "string"
+          },
+          "target_app": {
+            "description": "Exact bundle_id from list_apps; never guess. The app must already be running.",
+            "maxLength": 256,
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "required": [
+          "target_app",
+          "key"
+        ],
+        "type": "object"
+      },
+      "name": "press_key",
+      "title": "Invia tasto"
+    }
+  ]
+}

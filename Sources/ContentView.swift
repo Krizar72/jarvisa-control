@@ -111,6 +111,8 @@ struct ContentView: View {
                     ForEach(model.displays) { Text($0.name).tag($0.id) }
                 }.labelsHidden().frame(width: 240).disabled(model.capturing || model.captureBusy)
                 Spacer()
+                Button { model.takeSnapshot() } label: { Label("Snapshot ⌃⌥⌘S", systemImage: "camera") }
+                    .disabled(model.captureBusy)
                 Button { model.saveSnapshot() } label: { Label("Salva PNG", systemImage: "square.and.arrow.down") }
                     .disabled(model.image == nil)
                 Button { model.toggleCapture() } label: {

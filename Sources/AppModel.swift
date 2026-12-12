@@ -75,6 +75,42 @@ final class AppModel: ObservableObject {
         }
     }
 
+    func takeSnapshot() {
+        record("Snapshot richiesto.")
+        guard !captureBusy else { record("Un’acquisizione è già in corso."); return }
+        refreshPermissions(); refreshDisplays()
+        guard screenPermission else { record("Abilita Registrazione schermo prima di acquisire."); return }
+        captureBusy = true
+        let selectedID = displayID
+        Task {
+            let snapshotEngine = CaptureEngine()
+            defer { captureBusy = false }
+            do {
+                let content = try await SCShareableContent.excludingDesktopWindows(false, onScreenWindowsOnly: true)
+                guard let display = content.displays.first(where: { $0.displayID == selectedID }) else {
+                    record("Schermo non disponibile."); return
+                }
+                var frame: CGImage?
+                snapshotEngine.onFrame = { frame = $0 }
+                try await snapshotEngine.start(display: display, content: content)
+                let deadline = Date().addingTimeInterval(8)
+                while frame == nil && Date() < deadline {
+                    try await Task.sleep(nanoseconds: 50_000_000)
+                }
+                try await snapshotEngine.stop()
+                guard let frame, let data = NSBitmapImageRep(cgImage: frame).representation(using: .png, properties: [:]) else {
+                    record("Snapshot non riuscito: nessun fotogramma ricevuto."); return
+                }
+                image = frame
+                try await ChatSnapshotDestination.attachPNG(data)
+                record("Snapshot allegato al messaggio di ChatGPT. Premi Invio per inviarlo.")
+            } catch {
+                try? await snapshotEngine.stop()
+                record("Snapshot non riuscito: \(error.localizedDescription)")
+            }
+        }
+    }
+
     func refreshPermissions() {
         screenPermission = CGPreflightScreenCaptureAccess()
         inputPermission = AXIsProcessTrusted() && CGPreflightPostEventAccess()
@@ -241,6 +277,20 @@ final class AppModel: ObservableObject {
 
     func record(_ message: String) {
         status = message
+        if !CommandLine.arguments.contains("--mcp") {
+            let directory = FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("Library/Logs/JarvisaControl", isDirectory: true)
+            try? FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+            let entry = "\(Date().ISO8601Format()) \(message)\n"
+            let url = directory.appendingPathComponent("snapshot-status.log")
+            if let data = entry.data(using: .utf8) {
+                if !FileManager.default.fileExists(atPath: url.path) { FileManager.default.createFile(atPath: url.path, contents: nil) }
+                if let handle = try? FileHandle(forWritingTo: url) {
+                    defer { try? handle.close() }
+                    _ = try? handle.seekToEnd()
+                    try? handle.write(contentsOf: data)
+                }
+            }
+        }
         logs.insert("\(Date().formatted(date: .omitted, time: .standard))  \(message)", at: 0)
         if logs.count > 60 { logs.removeLast(logs.count - 60) }
     }
