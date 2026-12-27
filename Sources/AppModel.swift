@@ -231,7 +231,26 @@ final class AppModel: ObservableObject {
         }
     }
 
-    private func schedule(label: String, operation: @escaping @MainActor (pid_t) async throws -> Void) {
+    private(set) var stopGeneration = UUID()
+
+    // A verified, single-use accessibility target has its own one-second
+    // cancellation window. Never activate a background app on this path.
+    func runVerifiedButton(_ button: VerifiedButtons.Button) {
+        targetPID = button.pid
+        schedule(label: "Pulsante verificato", verified: true) { _ in
+            try VerifiedButtons.verify(button)
+            // Drain pending STOP events, then recheck the complete window set.
+            try await Task.sleep(nanoseconds: 1_000_000)
+            try Task.checkCancellation()
+            guard self.controlEnabled else { throw ControlError.permissionRequired }
+            try VerifiedButtons.verify(button)
+            try Task.checkCancellation()
+            try VerifiedButtons.press(button)
+        }
+    }
+
+    private func schedule(label: String, verified: Bool = false,
+                          operation: @escaping @MainActor (pid_t) async throws -> Void) {
         refreshPermissions()
         guard controlEnabled, inputPermission, !actionBusy else { record("Abilita il controllo e Accessibilità."); return }
         let pid = targetPID
@@ -246,16 +265,18 @@ final class AppModel: ObservableObject {
                 if actionGeneration == generation { actionBusy = false; actionTask = nil }
             }
             do {
-                for second in (1...3).reversed() {
+                for second in (1...(verified ? 1 : 3)).reversed() {
                     record("\(label) tra \(second) s · Esc per annullare")
                     try await Task.sleep(nanoseconds: 1_000_000_000)
                 }
                 try Task.checkCancellation()
                 guard controlEnabled, AXIsProcessTrusted(), CGPreflightPostEventAccess() else { throw ControlError.permissionRequired }
                 guard !target.isTerminated else { throw ControlError.targetUnavailable }
-                target.activate(options: [.activateIgnoringOtherApps])
-                NSApp.hide(nil)
-                try await Task.sleep(nanoseconds: 250_000_000)
+                if !verified && NSWorkspace.shared.frontmostApplication?.processIdentifier != pid {
+                    target.activate(options: [.activateIgnoringOtherApps])
+                    NSApp.hide(nil)
+                    try await Task.sleep(nanoseconds: 250_000_000)
+                }
                 try Task.checkCancellation()
                 guard NSWorkspace.shared.frontmostApplication?.processIdentifier == pid else { throw ControlError.targetUnavailable }
                 try await operation(pid)
@@ -267,6 +288,7 @@ final class AppModel: ObservableObject {
     }
 
     func emergencyStop() {
+        stopGeneration = UUID()
         if actionBusy { actionOutcome = "cancelled" }
         actionTask?.cancel(); actionTask = nil
         actionGeneration = UUID(); actionBusy = false; controlEnabled = false

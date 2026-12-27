@@ -3,3 +3,5 @@ dist/
 verification/
 verification-*/
 __pycache__/
+.DS_Store
+*.pyc

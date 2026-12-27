@@ -4,7 +4,7 @@
       "command": "/bin/bash",
       "args": [
         "-c",
-        "exec /usr/bin/ruby \"${CODEX_HOME:-$HOME/.codex}/plugins/cache/jarvisa-local/jarvisa-control/0.2.1/lazy-mcp.rb\""
+        "exec /usr/bin/ruby \"${CODEX_HOME:-$HOME/.codex}/plugins/cache/jarvisa-local/jarvisa-control/2.0.0-beta.2/lazy-mcp.rb\""
       ]
     }
   }

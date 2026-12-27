@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "jarvisa-control": {
+      "command": "/Applications/Jarvisa Control.app/Contents/MacOS/JarvisaControl",
+      "args": ["--mcp"]
+    }
+  }
+}

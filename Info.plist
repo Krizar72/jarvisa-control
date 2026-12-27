@@ -6,8 +6,9 @@
 <key>CFBundleIdentifier</key><string>it.krizar.jarvisa-control</string>
 <key>CFBundleExecutable</key><string>JarvisaControl</string>
 <key>CFBundlePackageType</key><string>APPL</string>
-<key>CFBundleShortVersionString</key><string>0.2</string>
-<key>CFBundleVersion</key><string>2</string>
+<key>CFBundleShortVersionString</key><string>2.0.0</string>
+<key>CFBundleVersion</key><string>2002</string>
+<key>JarvisaRelease</key><string>2.0.0-beta.2</string>
 <key>LSMinimumSystemVersion</key><string>13.0</string>
 <key>NSHighResolutionCapable</key><true/>
 <key>NSScreenCaptureUsageDescription</key><string>Jarvisa acquisisce lo schermo selezionato per mostrarne l’anteprima e salvare immagini sul Mac.</string>

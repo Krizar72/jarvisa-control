@@ -1,17 +1,38 @@
-# Jarvisa Control per macOS · pacchetto 0.2.1
+# Installare Jarvisa Control 2.0 beta 2
 
-## Quale versione contiene lo ZIP
+L’app richiede macOS 13 o successivo. Per catturare due o tre monitor in una richiesta serve macOS 14 o successivo. Il pacchetto contiene un eseguibile universale. Questa beta è stata provata su Apple Silicon. L’esecuzione su Intel è ancora da verificare.
 
-Il pacchetto del 12 dicembre 2026 usa il numero del plugin. In `App/` è inclusa la copia universale dell’app in uso, versione **0.2, build 2**, con firma ad hoc e senza notarizzazione. macOS 13 o successivo, Intel o Apple Silicon. Le prove di esecuzione di dicembre sono state eseguite su Intel. Le prove descritte in PROCESSO.md, VERIFICA.md e RISULTATI.json riguardano il pacchetto di ottobre.
+## 1. Scarica e verifica
 
-I sorgenti Swift più recenti includono anche modifiche successive all’eseguibile distribuito. La versione ricompilata parte con la finestra nascosta, accetta `--show-window` e, fuori dalla modalità MCP, scrive i messaggi di stato in `~/Library/Logs/JarvisaControl/snapshot-status.log`. Tieni privato questo registro. L’app precompilata e quella ricompilata hanno lo stesso identificativo. Usane una sola alla volta.
+Apri la [release 2.0.0-beta.2](https://github.com/Krizar72/jarvisa-control/releases/tag/v2.0.0-beta.2). Scarica lo ZIP per macOS e il suo file `.sha256`. Gli archivi **Source code** contengono i sorgenti e il plugin. L’app pronta è nello ZIP per macOS.
 
-## Installazione
+Per controllare il download, nella cartella che contiene entrambi i file esegui
 
-1. Scarica lo ZIP completo e il file .sha256 collegati nel README. Nella cartella dei download esegui `shasum -a 256 -c Jarvisa-Control-0.2.1-completo-2026-12-12.zip.sha256`. Dopo l’estrazione verifica anche `shasum -a 256 -c CHECKSUMS.sha256` dalla cartella estratta.
-2. Copia `App/Jarvisa Control.app` in `~/Applications/`. Se preferisci compilare, installa gli strumenti da riga di comando di Apple, esegui `bash ./build.sh universal` e usa l’app in `dist/`. Il normale ZIP del codice sorgente di GitHub contiene i sorgenti e la cartella downloads. L’app pronta si trova nel pacchetto completo.
-3. Avvia l’app e concedi solo i permessi necessari. Registrazione schermo serve per le acquisizioni. Accessibilità serve per mouse, tastiera e incolla nella chat. Per lo snapshot usa Control + Opzione + Comando + S. L’immagine sostituisce gli appunti. Controlla la conversazione e l’immagine prima di inviarla.
-4. Per il plugin locale verifica la disponibilità di `/usr/bin/ruby` e usa i comandi seguenti dalla cartella estratta. Se il marketplace jarvisa-local è già configurato, controlla il suo percorso prima di aggiungerlo. Un marketplace personale può contenere altri plugin.
+```sh
+shasum -a 256 -c Jarvisa-Control-2.0.0-beta.2-macOS-universal.zip.sha256
+```
+
+Procedi solo se il nome del file è seguito da `OK`. L’impronta permette di confrontare i file. L’app ha una firma locale ad hoc e manca la notarizzazione Apple. Se macOS blocca la copia scaricata, puoi compilare dai sorgenti dopo averli esaminati. Lascia attive le protezioni di sistema.
+
+## 2. Apri l’app
+
+1. Estrai lo ZIP. Troverai **Jarvisa Control.app**, **LEGGIMI.txt** e **MCP.example.json**.
+2. Se usi una versione precedente, chiudi le sue sessioni MCP e conserva una copia dell’app prima di sostituirla.
+3. Copia l’app in **Applicazioni** e aprila. La finestra inizialmente resta nascosta.
+4. Nella barra dei menu scegli l’icona del puntatore e poi **Mostra Jarvisa Control**.
+5. In **Profili** scegli **Generale** per cominciare. I profili regolano le risposte dei client compatibili. Il controllo rimane disattivato.
+
+Per le acquisizioni serve il permesso di registrazione dello schermo. Per mouse, tastiera e lettura dei controlli serve Accessibilità. La navigazione per pulsante verifica anche il permesso schermo. Autorizza solo i componenti che riconosci. Dopo un aggiornamento macOS può richiedere di confermare nuovamente i permessi.
+
+## 3. Scegli un collegamento
+
+### Client MCP diretto
+
+Apri [MCP.example.json](MCP.example.json) e integra la voce `jarvisa-control` nella configurazione del tuo client, conservando le altre voci. L’esempio avvia l’eseguibile con `--mcp` da `/Applications/Jarvisa Control.app`. Se usi un’altra cartella imposta il percorso assoluto corretto.
+
+### Plugin locale di Codex
+
+Il plugin è nel repository. Dalla radice dei sorgenti, se il client Codex supporta i plugin locali e il Mac dispone di `/usr/bin/ruby`, usa i comandi seguenti. Se hai già configurato il marketplace `jarvisa-local`, controlla il suo percorso prima di aggiungerlo.
 
 ```sh
 codex plugin marketplace add ./plugin-marketplace --json
@@ -19,20 +40,32 @@ codex plugin add jarvisa-control@jarvisa-local --json
 codex plugin list --marketplace jarvisa-local --json
 ```
 
-5. In una nuova chat prova `get_status` e `list_apps`. Il plugin usa il catalogo locale per elencare gli strumenti. Alla prima chiamata avvia il server nativo. Per usare un’altra copia dell’app imposta `JARVISA_APP_PATH` nell’ambiente del client. Il controllo parte disattivato. Per una prova di input usa un documento vuoto, verifica la destinazione e termina con STOP.
-6. Il collegamento a ChatGPT tramite tunnel è facoltativo. Installa il client ufficiale separatamente, crea un tunnel personale e avvia `bash ./scripts/connect-chatgpt.sh` da Terminale. Inserisci ID e credenziale runtime solo sul tuo Mac. Segui le indicazioni nel README.
+Il plugin usa il catalogo incluso, poi avvia il server alla prima chiamata. Cerca prima in `/Applications` e poi in `~/Applications`. La variabile `JARVISA_APP_PATH` permette di indicare una copia diversa. Scegli un solo collegamento per evitare sessioni duplicate.
 
-## Avvio al login facoltativo
+### Verifica della connessione
 
-Il file `scripts/it.krizar.jarvisa-snapshot.plist.example` riproduce la configurazione di avvio dell’app, senza percorsi personali. Non viene installato automaticamente. Per adattarlo sostituisci ogni `__HOME__` con il percorso assoluto della tua cartella utente e crea la cartella `~/Library/Logs/JarvisaControl`. Il modello usa KeepAlive, quindi launchd riavvia l’app anche dopo Esci finché il servizio è abilitato. Il tunnel è separato.
+Apri una nuova sessione. Chiedi al client di leggere `get_status`, `list_apps` e `list_displays`, lasciando spento il controllo. Verifica che il catalogo contenga 12 strumenti, inclusi `capture_displays`, `inspect_buttons` e `press_button`. Se ne vedi ancora nove, ricontrolla il percorso dell’app, la versione del plugin e la connessione già aperta.
 
-## Verifiche locali
+## Snapshot e dati locali
+
+Con l’app aperta, **Control + Opzione + Comando + S** acquisisce lo schermo selezionato, sostituisce gli appunti e prova a incollare l’immagine nella conversazione attiva dell’app ChatGPT. Controlla immagine e destinazione prima di inviare. Se il campo non è riconosciuto, l’immagine resta negli appunti. **Salva PNG** effettua invece un salvataggio manuale.
+
+I profili vengono conservati in `~/Library/Application Support/Jarvisa Control/profiles-v2.json`. Il client riceve le preferenze attive senza l’elenco degli altri profili. Tieni privato il registro locale `~/Library/Logs/JarvisaControl/snapshot-status.log`. Controlla le impostazioni del client prima di affidargli immagini o testo.
+
+## Compilazione e verifiche
+
+Dal repository, con gli strumenti da riga di comando di Apple e Python 3 disponibili, esegui
 
 ```sh
+bash ./build.sh universal
 bash ./test.sh
-python3 Tests/lazy_mcp.py
+python3 Tests/mcp_smoke.py --profiles-only --app "dist/Jarvisa Control.app"
+python3 Tests/lazy_mcp.py --app "dist/Jarvisa Control.app"
 ```
 
-La seconda prova usa l’app del pacchetto. Per provare una nuova compilazione esegui `python3 Tests/lazy_mcp.py --app "dist/Jarvisa Control.app"`. Controlla la scoperta senza eseguibile, il catalogo dei nove strumenti, due letture dello stato e l’uscita alla chiusura del canale. Non richiede catture o input. Il test separato `Tests/mcp_smoke.py` acquisisce invece lo schermo e può generare dati privati.
+L’ultimo test richiede Ruby. Queste verifiche non acquisiscono lo schermo e non inviano input. Il test `mcp_smoke.py` **senza** `--profiles-only` tenta una cattura reale e può salvare schermate, elenco delle applicazioni e altri dati locali. Con `--live-input` può anche pilotare TextEdit. Evita di condividere le cartelle di verifica.
 
-Il pacchetto non distribuisce chiavi, ID di tunnel, configurazioni personali, plugin estranei, log, schermate o il client di terzi.
+## Componenti facoltativi per installazioni esistenti
+
+- Gli script di collegamento remoto in [scripts](scripts) richiedono un client di tunnel configurato separatamente. La beta è stata verificata in locale. Le credenziali e l’identificativo del tunnel devono restare privati.
+- [Il modello di avvio al login](scripts/it.krizar.jarvisa-snapshot.plist.example) punta all’app in `/Applications`. Prima di usarlo adatta il percorso dell’app e sostituisci `__HOME__` con il percorso assoluto della tua cartella utente. Crea la cartella `~/Library/Logs/JarvisaControl`. Il modello usa KeepAlive, quindi può riaprire l’app anche dopo **Esci**. Il pacchetto non lo installa automaticamente.

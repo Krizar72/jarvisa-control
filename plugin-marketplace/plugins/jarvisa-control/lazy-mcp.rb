@@ -5,8 +5,14 @@ require 'timeout'
 # Refresh it when the native MCP protocol or tool descriptors change.
 catalog = JSON.parse(File.read(File.join(__dir__, 'catalog.json')))
 app = ENV['JARVISA_APP_PATH']
-app = File.join(Dir.home, 'Applications', 'Jarvisa Control.app') if app.nil? || app.empty?
-executable = File.join(app, 'Contents', 'MacOS', 'JarvisaControl')
+binary = File.join('Contents', 'MacOS', 'JarvisaControl')
+if app.nil? || app.empty?
+  app = '/Applications/Jarvisa Control.app'
+  unless File.executable?(File.join(app, binary))
+    app = File.join(Dir.home, 'Applications', 'Jarvisa Control.app')
+  end
+end
+executable = File.join(app, binary)
 STDOUT.sync = true
 Signal.trap('TERM') { exit }
 

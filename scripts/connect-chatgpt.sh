@@ -3,7 +3,13 @@ set -euo pipefail
 
 jarvisa_support_dir="$HOME/Library/Application Support/JarvisaControl"
 jarvisa_tunnel_bin="$jarvisa_support_dir/tunnel-client/tunnel-client"
-jarvisa_app_path="${JARVISA_APP_PATH:-$HOME/Applications/Jarvisa Control.app}"
+jarvisa_app_path="${JARVISA_APP_PATH:-}"
+if [[ -z "$jarvisa_app_path" ]]; then
+    jarvisa_app_path="/Applications/Jarvisa Control.app"
+    if [[ ! -d "$jarvisa_app_path" ]]; then
+        jarvisa_app_path="$HOME/Applications/Jarvisa Control.app"
+    fi
+fi
 jarvisa_mcp_executable="$jarvisa_app_path/Contents/MacOS/JarvisaControl"
 
 if [[ ! -x "$jarvisa_tunnel_bin" || ! -x "$jarvisa_mcp_executable" ]]; then

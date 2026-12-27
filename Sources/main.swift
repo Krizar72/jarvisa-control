@@ -93,7 +93,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                     }
                     try png.write(to: directory.appendingPathComponent("interface.png"))
                     let report: [String: Any] = [
-                        "app": "Jarvisa Control", "version": "0.2", "uiRendered": true,
+                        "app": "Jarvisa Control", "version": Bundle.main.infoDictionary?["JarvisaRelease"] as? String ?? "unknown", "uiRendered": true,
                         "screenPermission": model.screenPermission, "inputPermission": model.inputPermission,
                         "displays": model.displays.count, "controlEnabled": model.controlEnabled,
                         "captureTested": false, "inputDeliveryTested": false,

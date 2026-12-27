@@ -11,7 +11,11 @@ import tempfile
 support = pathlib.Path.home() / 'Library/Application Support/JarvisaControl'
 client = support / 'tunnel-client/tunnel-client'
 tunnel_id = (support / 'tunnel-id').read_text().strip()
-app = pathlib.Path.home() / 'Applications/Jarvisa Control.app/Contents/MacOS/JarvisaControl'
+bundle = os.environ.get('JARVISA_APP_PATH')
+default_app = pathlib.Path('/Applications/Jarvisa Control.app')
+if not default_app.is_dir():
+    default_app = pathlib.Path.home() / 'Applications/Jarvisa Control.app'
+app = (pathlib.Path(bundle) if bundle else default_app) / 'Contents/MacOS/JarvisaControl'
 directory = pathlib.Path(tempfile.mkdtemp(prefix='jarvisa-connect-', dir='/tmp'))
 directory.chmod(0o700)
 path = directory / 'credential.sock'

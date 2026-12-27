@@ -5,6 +5,8 @@ private let accent = Color(red: 0.35, green: 0.86, blue: 0.73)
 
 struct ContentView: View {
     @ObservedObject var model: AppModel
+    @State private var showProfiles = false
+    @State private var activeLabel = (try? ProfileStore.local.read().current.label) ?? "Generale"
     var body: some View {
         HStack(spacing: 0) {
             sidebar.frame(width: 260)
@@ -34,6 +36,9 @@ struct ContentView: View {
         .preferredColorScheme(.dark)
         .tint(accent)
         .frame(minWidth: 1080, minHeight: 790)
+        .sheet(isPresented: $showProfiles) {
+            ProfileEditor { activeLabel = $0.current.label }
+        }
         .onChange(of: model.displayID) { _ in
             model.image = nil; model.frameCount = 0
         }
@@ -58,7 +63,7 @@ struct ContentView: View {
             Divider()
             Toggle("Abilita controllo", isOn: $model.controlEnabled)
                 .toggleStyle(.switch).disabled(!model.inputPermission || model.actionBusy)
-            Text("I comandi partono dopo 3 secondi. L’app destinataria viene portata in primo piano.")
+            Text("Comandi manuali dopo 3 secondi. Il client può premere un pulsante verificato dopo 1 secondo.")
                 .font(.system(size: 12)).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
             Button { model.emergencyStop() } label: {
                 Label("STOP CONTROLLO", systemImage: "stop.fill")
@@ -68,7 +73,7 @@ struct ContentView: View {
                 .font(.system(size: 11)).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
             Spacer()
             HStack { Circle().fill(accent).frame(width: 6, height: 6); Text("Solo su questo Mac").font(.system(size: 11)).foregroundStyle(.secondary) }
-            Text("PROTOTIPO 0.2 · PLUGIN").font(.system(size: 9, weight: .medium)).tracking(1.5).foregroundStyle(.tertiary)
+            Text("2.0 BETA 2 · PLUGIN").font(.system(size: 9, weight: .medium)).tracking(1.5).foregroundStyle(.tertiary)
         }
         .padding(24)
         .frame(maxHeight: .infinity)
@@ -93,10 +98,16 @@ struct ContentView: View {
     private var header: some View {
         HStack {
             VStack(alignment: .leading, spacing: 6) {
-                Text("Il tuo Mac, sotto controllo.").font(.system(size: 25, weight: .semibold))
-                Text("Acquisisci lo schermo. Scegli un punto. Invia un comando.").font(.system(size: 12)).foregroundStyle(.secondary)
+                Text("Controllo del Mac").font(.system(size: 25, weight: .semibold))
+                Text("Scegli una finestra e indica dove intervenire.").font(.system(size: 12)).foregroundStyle(.secondary)
             }
             Spacer()
+            Button { showProfiles = true } label: {
+                Label("Profili · \(activeLabel)", systemImage: "slider.horizontal.3")
+                    .lineLimit(1).frame(maxWidth: 215)
+            }
+            .help("Configura la voce e scegli il profilo attivo")
+            .disabled(model.actionBusy)
             HStack(spacing: 6) {
                 Circle().fill(model.capturing ? accent : Color.gray).frame(width: 6, height: 6)
                 Text(model.capturing ? "LIVE" : "IN ATTESA").font(.system(size: 10, weight: .bold)).tracking(1)

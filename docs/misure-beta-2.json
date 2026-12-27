@@ -1,0 +1,69 @@
+{
+  "version": "2.0.0-beta.2",
+  "platform": "macOS arm64",
+  "display_count": 3,
+  "units": "ms",
+  "beta1_single_run_ms": {
+    "normale": 16646.0,
+    "sposta": 21673.4
+  },
+  "beta2_fixed_client_ms": {
+    "normale": [
+      5866.7,
+      5707.9,
+      5842.4
+    ],
+    "sposta": [
+      7280.6,
+      7516.5,
+      7514.0
+    ]
+  },
+  "beta2_stats": {
+    "azione_ms": {
+      "n": 21,
+      "mediana": 1296.7,
+      "min": 1272.8,
+      "max": 1319.5
+    },
+    "lettura_ms": {
+      "n": 29,
+      "mediana": 35.1,
+      "min": 23.8,
+      "max": 66.5
+    },
+    "batch_ms": {
+      "n": 6,
+      "mediana": 253.65,
+      "min": 249.0,
+      "max": 365.3
+    },
+    "totale_lettura_ms": {
+      "n": 6,
+      "mediana": 699.0,
+      "min": 684.0,
+      "max": 797.5
+    },
+    "normale": {
+      "n": 3,
+      "mediana": 5842.4,
+      "min": 5707.9,
+      "max": 5866.7,
+      "riduzione": 64.9
+    },
+    "sposta": {
+      "n": 3,
+      "mediana": 7514.0,
+      "min": 7280.6,
+      "max": 7516.5,
+      "riduzione": 65.3
+    },
+    "pressioni": 21,
+    "completati": 6
+  },
+  "beta2_postinstall_ms": {
+    "normale": 5917.7,
+    "sposta": 7472.6
+  },
+  "beta2_assisted_single_run_ms": 18204.7
+}

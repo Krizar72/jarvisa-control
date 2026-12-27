@@ -1,0 +1,28 @@
+Jarvisa Control 2.0 • beta 2
+Guida per Mac
+
+Per cominciare
+L'app richiede macOS 13 o successivo. Il pacchetto contiene entrambe le versioni per Apple Silicon e Intel. Questa beta è stata provata su Apple Silicon. La firma è locale, senza notarizzazione Apple. macOS può bloccare la copia scaricata. Se la blocca, usa una versione firmata e notarizzata dal distributore.
+
+Sposta Jarvisa Control in Applicazioni e aprila. La finestra resta chiusa. Dalla barra dei menu scegli l'icona con il puntatore, poi «Mostra Jarvisa Control» e «Profili».
+
+Scegli il tuo uso
+• Generale è il punto di partenza. Per esempio, puoi usarlo per avere un suggerimento alla volta mentre lavori con un documento.
+• Per preparare una configurazione separata scegli «Nuovo profilo». Puoi creare fino a 18 profili personali. Puoi chiamarli Lavoro, Studio lingue o Video.
+• Imposta il nome dell'assistente, la lingua delle risposte, la pausa di ascolto da 1 a 5 secondi, il limite per le risposte brevi da 5 a 10 secondi e l'opzione di solo testo durante la riproduzione.
+• Per cambiare il profilo predefinito scegli «Rendi attivo» e poi «Salva». Per annullare una modifica prima del salvataggio, scegli «Annulla».
+• Studio ha le preferenze per la musica. Codex Music Analyze compatibile, se presente, usa Studio a partire dalla chiamata successiva anche se è attivo un altro profilo. Nessun programma musicale è necessario per usare Generale.
+
+Collegamento facoltativo
+Per usare un assistente serve un client compatibile. L'app non contiene un modello di intelligenza artificiale o un servizio vocale. Con un client MCP, aggiungi la sola voce jarvisa-control di MCP.example.json alla tua configurazione, adattando il percorso se hai scelto un'altra destinazione. Avvia il collegamento dal client e chiedi di leggere get_status.activeProfile. I client che supportano i parametri vocali possono applicare pause e durata. La lingua delle risposte non cambia la lingua dei menu.
+
+Lettura e navigazione con un client MCP
+• Su macOS 14 o successivo, capture_displays acquisisce due o tre schermi in una sola richiesta. Il client riceve immagini aggiornate nell’ordine richiesto. Per un solo monitor usa capture_screen.
+• Per la navigazione ordinaria e reversibile, inspect_buttons cerca i pulsanti nativi con un nome nell’app in primo piano. Un pulsante attivo e riconoscibile in modo univoco può ricevere un riferimento monouso. Vale 12 secondi al massimo, fino alla lettura successiva o a STOP.
+• Con il controllo abilitato, press_button aspetta un secondo e ricontrolla app, finestra, nome, identità, posizione e visibilità. I comandi generici di mouse e tastiera mantengono tre secondi di attesa. Esc interrompe il conto alla rovescia. La pausa vocale resta indipendente.
+• Il client deve verificare il risultato dopo ogni azione. Se l’app cambia o la lettura è incompleta, rileggi lo schermo. Evita di ripetere una pressione dubbia. I controlli disegnati dall’app possono mancare nell’elenco. Per consensi, invii, pagamenti, azioni distruttive e altre operazioni sensibili escludi il percorso rapido.
+• Dopo un aggiornamento, le connessioni già aperte possono continuare a usare la versione precedente. Una nuova sessione MCP carica gli strumenti aggiornati.
+
+Dati e permessi
+Ogni account macOS salva le sue preferenze in ~/Library/Application Support/Jarvisa Control/profiles-v2.json. Le persone che condividono lo stesso account vedono gli stessi profili. Per impostazioni private usa account macOS distinti. Il client riceve le preferenze attive senza i nomi degli altri profili. L'uso di un servizio esterno è soggetto alle sue impostazioni.
+Un profilo non attiva la cattura dello schermo o il controllo di mouse e tastiera. Concedi i permessi solo per le funzioni che vuoi usare. Per fermare il controllo usa Esc o «STOP controllo» dal menu.

@@ -12,7 +12,7 @@
 	<string>Interactive</string>
 	<key>ProgramArguments</key>
 	<array>
-		<string>__HOME__/Applications/Jarvisa Control.app/Contents/MacOS/JarvisaControl</string>
+		<string>/Applications/Jarvisa Control.app/Contents/MacOS/JarvisaControl</string>
 	</array>
 	<key>RunAtLoad</key>
 	<true/>

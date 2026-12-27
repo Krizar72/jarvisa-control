@@ -13,10 +13,15 @@ parser = argparse.ArgumentParser()
 parser.add_argument('--app', default=str(pathlib.Path.home() / 'Applications/Jarvisa Control.app'))
 parser.add_argument('--output', default='verification-mcp')
 parser.add_argument('--live-input', action='store_true')
+parser.add_argument('--profiles-only', action='store_true',
+                    help='Check profile metadata without screenshots, input or reports on disk')
 opts = parser.parse_args()
 out = pathlib.Path(opts.output)
-out.mkdir(parents=True, exist_ok=True)
-stderr = (out / 'server.stderr.log').open('wb')
+if opts.profiles_only:
+    stderr = open(os.devnull, 'wb')
+else:
+    out.mkdir(parents=True, exist_ok=True)
+    stderr = (out / 'server.stderr.log').open('wb')
 proc = subprocess.Popen([opts.app + '/Contents/MacOS/JarvisaControl', '--mcp'],
                         stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=stderr)
 buffer = b''
@@ -74,11 +79,42 @@ try:
     proc.stdin.write(b'{"jsonrpc":"2.0","method":"notifications/initialized"}\n')
     proc.stdin.flush()
     tools = request('tools/list')['result']['tools']
-    check('nine discoverable tools', len(tools) == 9)
+    check('twelve discoverable tools', len(tools) == 12 and {'capture_displays','inspect_buttons','press_button'} <= {t['name'] for t in tools})
     report['tools'] = [t['name'] for t in tools]
     status = call('get_status')['structuredContent']
     report['permissions'] = status
     check('control starts disabled', status['controlEnabled'] is False)
+    check('beta version', init['result']['serverInfo']['version'] == '2.0.0-beta.2')
+    p = status['activeProfile']
+    check('active profile', p['id'] == status['active'] and p['oneSuggestion'] is True)
+    check('profile limits', 1 <= p['pauseSeconds'] <= 5 and 5 <= p['maxSeconds'] <= 10)
+    check('recognized language', p['language'] in {'it','en','fr','de','es','pt'})
+    check('no other profiles or local labels', 'profiles' not in status and
+          set(p) == {'id','assistantName','language','oneSuggestion','quietPlayback','pauseSeconds','maxSeconds'})
+    button = {'target_app': 'it.krizar.prove.missing', 'label': 'Avanti', 'button_id': 'invalid'}
+    check('disabled navigation', call('press_button', button)['isError'])
+    check('duplicate displays rejected without capture',
+          call('capture_displays', {'first': 3, 'second': 3})['isError'])
+    forbidden = [('capture_displays', {'first': 3}),
+                 ('capture_displays', {'first': True, 'second': 4}),
+                 ('capture_displays', {'first': 1, 'second': 4, 'third': 2**32}),
+                 ('capture_displays', {'first': 1, 'second': 0}),
+                 ('capture_displays', {'first': 1, 'second': 2.5}),
+                 ('inspect_buttons', {'target_app': ''}),
+                 ('press_button', {**button, 'label': ''}),
+                 ('press_button', {**button, 'label': 'x' * 129}),
+                 ('press_button', {**button, 'button_id': ''}),
+                 ('press_button', {**button, 'x': 1}),
+                 ('press_button', {'target_app': button['target_app'], 'button_id': 'invalid'})]
+    for index, (name, args) in enumerate(forbidden):
+        response = request('tools/call', {'name': name, 'arguments': args})
+        check('reject invalid navigation argument %d' % index, response['error']['code'] == -32602)
+    check('navigation never marked read-only', all(not t['annotations']['readOnlyHint']
+          for t in tools if t['name'] == 'press_button'))
+    if opts.profiles_only:
+        check('preferences do not enable input', call('get_status')['structuredContent']['controlEnabled'] is False)
+        print('MCP preferences OK, %d checks, no capture or input.' % len(report['checks']))
+        raise SystemExit(0)
     check('input rejected while disabled', call('type_text', {'target_app': 'com.apple.TextEdit', 'text': 'blocked'})['isError'])
     invalid = [('get_status', {'extra': 1}), ('capture_screen', {'display_id': True}),
                ('capture_screen', {'display_id': 0}), ('capture_screen', {'display_id': 2**32}),
@@ -133,8 +169,11 @@ finally:
         proc.wait(timeout=5)
         report['forcedTermination'] = True
     report['exitCode'] = proc.returncode
-    (out/'report.json').write_text(json.dumps(report,ensure_ascii=False,indent=2)+'\n')
+    if not opts.profiles_only:
+        (out/'report.json').write_text(json.dumps(report,ensure_ascii=False,indent=2)+'\n')
     stderr.close()
+    if opts.profiles_only and proc.returncode != 0:
+        raise RuntimeError('MCP did not stop cleanly')
 print(json.dumps({'checks':len(report['checks']), 'permissions':report.get('permissions'),
                   'capture':report.get('capture'), 'nativeInputTest':report['nativeInputTest'],
                   'exitCode':report['exitCode']},ensure_ascii=False))
