@@ -2,12 +2,13 @@ import Foundation
 import CoreGraphics
 
 enum ControlError: LocalizedError {
-    case invalidPoint, eventUnavailable, permissionRequired, targetUnavailable
+    case invalidPoint, eventUnavailable, permissionRequired, targetUnavailable, dragInProgress
     var errorDescription: String? {
         switch self {
         case .invalidPoint: return "Le coordinate devono essere dentro lo schermo selezionato."
         case .eventUnavailable: return "macOS non ha creato l’evento di input."
         case .permissionRequired: return "Abilita Accessibilità per Jarvisa Control."
+        case .dragInProgress: return "Rilascia il mouse prima di spostare il puntatore."
         case .targetUnavailable: return "L’app destinataria non è più disponibile o non è in primo piano."
         }
     }

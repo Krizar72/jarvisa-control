@@ -1,15 +1,15 @@
-# Installare Jarvisa Control 2.0 beta 2
+# Installare Jarvisa Control 2.0 beta 3
 
 L’app richiede macOS 13 o successivo. Per catturare due o tre monitor in una richiesta serve macOS 14 o successivo. Il pacchetto contiene un eseguibile universale. Questa beta è stata provata su Apple Silicon. L’esecuzione su Intel è ancora da verificare.
 
 ## 1. Scarica e verifica
 
-Apri la [release 2.0.0-beta.2](https://github.com/Krizar72/jarvisa-control/releases/tag/v2.0.0-beta.2). Scarica lo ZIP per macOS e il suo file `.sha256`. Gli archivi **Source code** contengono i sorgenti e il plugin. L’app pronta è nello ZIP per macOS.
+Scarica lo [ZIP di Jarvisa Control 2.0.0-beta.3](https://github.com/Krizar72/jarvisa-control/raw/main/downloads/Jarvisa-Control-2.0.0-beta.3-macOS-universal.zip) e il [file di verifica](https://github.com/Krizar72/jarvisa-control/raw/main/downloads/Jarvisa-Control-2.0.0-beta.3-macOS-universal.zip.sha256) dalla cartella `downloads` del repository.
 
 Per controllare il download, nella cartella che contiene entrambi i file esegui
 
 ```sh
-shasum -a 256 -c Jarvisa-Control-2.0.0-beta.2-macOS-universal.zip.sha256
+shasum -a 256 -c Jarvisa-Control-2.0.0-beta.3-macOS-universal.zip.sha256
 ```
 
 Procedi solo se il nome del file è seguito da `OK`. L’impronta permette di confrontare i file. L’app ha una firma locale ad hoc e manca la notarizzazione Apple. Se macOS blocca la copia scaricata, puoi compilare dai sorgenti dopo averli esaminati. Lascia attive le protezioni di sistema.
@@ -17,7 +17,7 @@ Procedi solo se il nome del file è seguito da `OK`. L’impronta permette di co
 ## 2. Apri l’app
 
 1. Estrai lo ZIP. Troverai **Jarvisa Control.app**, **LEGGIMI.txt** e **MCP.example.json**.
-2. Se usi una versione precedente, chiudi le sue sessioni MCP e conserva una copia dell’app prima di sostituirla.
+2. Se usi una versione precedente, chiudi le sue sessioni MCP, esci dall’app e conservane una copia prima di sostituirla.
 3. Copia l’app in **Applicazioni** e aprila. La finestra inizialmente resta nascosta.
 4. Nella barra dei menu scegli l’icona del puntatore e poi **Mostra Jarvisa Control**.
 5. In **Profili** scegli **Generale** per cominciare. I profili regolano le risposte dei client compatibili. Il controllo rimane disattivato.
@@ -40,11 +40,15 @@ codex plugin add jarvisa-control@jarvisa-local --json
 codex plugin list --marketplace jarvisa-local --json
 ```
 
-Il plugin usa il catalogo incluso, poi avvia il server alla prima chiamata. Cerca prima in `/Applications` e poi in `~/Applications`. La variabile `JARVISA_APP_PATH` permette di indicare una copia diversa. Scegli un solo collegamento per evitare sessioni duplicate.
+Aggiorna app e plugin alla stessa versione. Il plugin usa il catalogo incluso, poi avvia il server alla prima chiamata. Cerca prima in `/Applications` e poi in `~/Applications`. La variabile `JARVISA_APP_PATH` permette di indicare una copia diversa. Scegli un solo collegamento per evitare sessioni duplicate.
 
 ### Verifica della connessione
 
-Apri una nuova sessione. Chiedi al client di leggere `get_status`, `list_apps` e `list_displays`, lasciando spento il controllo. Verifica che il catalogo contenga 12 strumenti, inclusi `capture_displays`, `inspect_buttons` e `press_button`. Se ne vedi ancora nove, ricontrolla il percorso dell’app, la versione del plugin e la connessione già aperta.
+Apri una nuova sessione. Chiedi al client di leggere `get_status`, `list_apps` e `list_displays`, lasciando spento il controllo. Controlla che `frontmost_app` compaia nei primi due risultati. Passa a un’altra app e ripeti la lettura. Il campo può valere `null` se macOS non identifica alcuna app attiva.
+
+Le beta 2 e 3 includono entrambe 12 strumenti. Se il catalogo descrive ancora il conto alla rovescia, verifica il percorso dell’app, aggiorna il plugin e riapri la connessione. Se vedi più icone del puntatore a riposo, controlla che siano chiuse tutte le copie precedenti.
+
+**Prima di abilitare il controllo**, considera che i comandi partono subito dopo le verifiche. Esc e STOP interrompono il lavoro ancora in corso. Non annullano un clic già consegnato. [Guida ai comandi e alle prove](docs/BETA-3.md)
 
 ## Snapshot e dati locali
 

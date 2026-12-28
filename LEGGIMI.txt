@@ -1,4 +1,4 @@
-Jarvisa Control 2.0 • beta 2
+Jarvisa Control 2.0 • beta 3 · build 2004
 Guida per Mac
 
 Per cominciare
@@ -19,9 +19,15 @@ Per usare un assistente serve un client compatibile. L'app non contiene un model
 Lettura e navigazione con un client MCP
 • Su macOS 14 o successivo, capture_displays acquisisce due o tre schermi in una sola richiesta. Il client riceve immagini aggiornate nell’ordine richiesto. Per un solo monitor usa capture_screen.
 • Per la navigazione ordinaria e reversibile, inspect_buttons cerca i pulsanti nativi con un nome nell’app in primo piano. Un pulsante attivo e riconoscibile in modo univoco può ricevere un riferimento monouso. Vale 12 secondi al massimo, fino alla lettura successiva o a STOP.
-• Con il controllo abilitato, press_button aspetta un secondo e ricontrolla app, finestra, nome, identità, posizione e visibilità. I comandi generici di mouse e tastiera mantengono tre secondi di attesa. Esc interrompe il conto alla rovescia. La pausa vocale resta indipendente.
+• get_status e list_apps indicano subito l’app in primo piano nel campo frontmost_app, con nome, bundle_id e PID. list_apps la contrassegna con is_frontmost. Anche la cattura riporta l’app osservata al completamento. Se il valore manca, rileggi il primo piano prima di agire.
+• Per il solo spostamento, usa mouse con action uguale a move. Ometti target_app per seguire automaticamente l’app attiva oppure specifica il suo identificativo per fermarti se è cambiata. Sposta non porta altre finestre in primo piano. Un trascinamento in corso blocca lo spostamento. Le coordinate sono punti relativi al monitor selezionato.
+• Il controllo va abilitato esplicitamente. Clic, testo e tasti richiedono l’app precisa. Jarvisa procede appena il bersaglio è pronto. Per i clic controlla anche a quale app appartiene il punto. press_button verifica di nuovo l’elemento nativo prima di premerlo. Le pause vocali sono indipendenti.
+• Esc e STOP interrompono il lavoro ancora in corso e disabilitano il controllo. I comandi già inviati possono avere avuto effetto. Controlla l’esito prima di ripetere una richiesta.
 • Il client deve verificare il risultato dopo ogni azione. Se l’app cambia o la lettura è incompleta, rileggi lo schermo. Evita di ripetere una pressione dubbia. I controlli disegnati dall’app possono mancare nell’elenco. Per consensi, invii, pagamenti, azioni distruttive e altre operazioni sensibili escludi il percorso rapido.
 • Dopo un aggiornamento, le connessioni già aperte possono continuare a usare la versione precedente. Una nuova sessione MCP carica gli strumenti aggiornati.
+
+Barra dei menu
+La finestra principale può restare chiusa. L’app principale mantiene un’icona. Ogni sessione MCP di Codex rimane senza icona finché il controllo è disattivato. Se il controllo è abilitato compare un indicatore STOP temporaneo per quella sessione. Il comando «STOP controllo» nei menu e nella finestra delle copie aggiornate ferma tutte le sessioni aggiornate dello stesso utente. L’attivazione resta individuale. Le copie già in esecuzione della beta precedente mantengono le proprie icone e il comportamento precedente fino al riavvio.
 
 Dati e permessi
 Ogni account macOS salva le sue preferenze in ~/Library/Application Support/Jarvisa Control/profiles-v2.json. Le persone che condividono lo stesso account vedono gli stessi profili. Per impostazioni private usa account macOS distinti. Il client riceve le preferenze attive senza i nomi degli altri profili. L'uso di un servizio esterno è soggetto alle sue impostazioni.

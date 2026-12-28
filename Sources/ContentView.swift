@@ -21,6 +21,7 @@ struct ContentView: View {
                         ForEach(model.targets) { Text($0.name).tag($0.id) }
                     }.labelsHidden().frame(width: 240).disabled(model.actionBusy)
                     Button { model.refreshTargets() } label: { Image(systemName: "arrow.clockwise") }.help("Aggiorna app aperte")
+                    Text("In primo piano · \(model.foregroundName)").font(.system(size: 11)).lineLimit(1).foregroundStyle(.secondary)
                     Spacer()
                 }
                 HStack(alignment: .top, spacing: 16) {
@@ -63,9 +64,9 @@ struct ContentView: View {
             Divider()
             Toggle("Abilita controllo", isOn: $model.controlEnabled)
                 .toggleStyle(.switch).disabled(!model.inputPermission || model.actionBusy)
-            Text("Comandi manuali dopo 3 secondi. Il client può premere un pulsante verificato dopo 1 secondo.")
+            Text("Esecuzione immediata. Sposta mantiene l’app attiva. Esc ferma i comandi ancora in corso.")
                 .font(.system(size: 12)).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
-            Button { model.emergencyStop() } label: {
+            Button { model.stopAllSessions() } label: {
                 Label("STOP CONTROLLO", systemImage: "stop.fill")
                     .font(.system(size: 12, weight: .bold)).frame(maxWidth: .infinity).padding(.vertical, 9)
             }.buttonStyle(.bordered).tint(.red)
@@ -179,7 +180,9 @@ struct ContentView: View {
                 .font(.system(size: 10)).foregroundStyle(.secondary)
             Picker("Azione", selection: $model.mouse) { ForEach(MouseAction.allCases) { Text($0.rawValue).tag($0) } }
                 .labelsHidden()
-            Button("Esegui tra 3 secondi") { model.runMouse() }.buttonStyle(.bordered).disabled(!canControl)
+            Button(model.mouse == .move ? "Sposta ora" : "Esegui ora") { model.runMouse() }
+                .buttonStyle(.bordered)
+                .disabled(!model.controlEnabled || !model.inputPermission || model.actionBusy || (model.mouse != .move && model.targetPID == 0))
         }.padding(16).frame(maxWidth: .infinity, alignment: .leading)
             .background(Color.white.opacity(0.035), in: RoundedRectangle(cornerRadius: 12))
     }
@@ -205,7 +208,7 @@ struct ContentView: View {
     private var footer: some View {
         VStack(alignment: .leading, spacing: 8) {
             HStack(spacing: 8) {
-                Image(systemName: model.actionBusy ? "timer" : "info.circle").foregroundStyle(accent)
+                Image(systemName: model.actionBusy ? "cursorarrow.motionlines" : "info.circle").foregroundStyle(accent)
                 Text(model.status).font(.system(size: 11)).lineLimit(2)
                 Spacer()
             }

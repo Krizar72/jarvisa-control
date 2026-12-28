@@ -84,7 +84,7 @@ try:
     status = call('get_status')['structuredContent']
     report['permissions'] = status
     check('control starts disabled', status['controlEnabled'] is False)
-    check('beta version', init['result']['serverInfo']['version'] == '2.0.0-beta.2')
+    check('beta version', init['result']['serverInfo']['version'] == '2.0.0-beta.3')
     p = status['activeProfile']
     check('active profile', p['id'] == status['active'] and p['oneSuggestion'] is True)
     check('profile limits', 1 <= p['pauseSeconds'] <= 5 and 5 <= p['maxSeconds'] <= 10)
@@ -111,8 +111,19 @@ try:
         check('reject invalid navigation argument %d' % index, response['error']['code'] == -32602)
     check('navigation never marked read-only', all(not t['annotations']['readOnlyHint']
           for t in tools if t['name'] == 'press_button'))
+    check('status includes foreground', 'frontmost_app' in status)
+    running = call('list_apps')['structuredContent']
+    front = running.get('frontmost_app')
+    check('foreground identity or null', 'frontmost_app' in running and (front is None or
+          {'bundle_id','name','pid','regular'} <= set(front)))
+    check('consistent active flag', all(row['is_frontmost'] == bool(front and row['pid']==front['pid'])
+          for row in running['apps']))
+    check('automatic move disabled before consent', call('mouse', {'action':'move','x':5,'y':5})['isError'])
+    for action in ['click','double_click','right_click']:
+        rejected = request('tools/call', {'name':'mouse','arguments':{'action':action, 'x':5, 'y':5}})
+        check('no implicit target for '+action, rejected['error']['code']==-32602)
     if opts.profiles_only:
-        check('preferences do not enable input', call('get_status')['structuredContent']['controlEnabled'] is False)
+        check('preferences do not enable input' , call('get_status')['structuredContent']['controlEnabled'] is False)
         print('MCP preferences OK, %d checks, no capture or input.' % len(report['checks']))
         raise SystemExit(0)
     check('input rejected while disabled', call('type_text', {'target_app': 'com.apple.TextEdit', 'text': 'blocked'})['isError'])
@@ -148,14 +159,13 @@ try:
         actual = subprocess.run(['osascript','-e','tell application "TextEdit" to get text of front document'], check=True,capture_output=True).stdout.decode().rstrip('\n')
         check('native Unicode delivery verified', actual == marker)
         (out/'input-delivered.txt').write_text(actual)
-        pending = send('tools/call', {'name':'type_text','arguments':{'target_app':'com.apple.TextEdit','text':'THIS MUST NOT BE TYPED'}})
-        time.sleep(.3)
-        stopped = send('tools/call', {'name':'stop_control','arguments':{}})
-        replies = {r['id']:r for r in [receive(), receive()]}
-        check('stop cancels pending input', replies[pending]['result']['isError'])
-        check('stop disarms control', replies[stopped]['result']['structuredContent']['controlEnabled'] is False)
-        actual = subprocess.run(['osascript','-e','tell application "TextEdit" to get text of front document'], check=True,capture_output=True).stdout.decode().rstrip('\n')
-        check('cancelled input leaves document unchanged', actual == marker)
+        # Immediate commands can have completed before a later STOP. Test
+        # disarming here. The isolated fixture tests cancellation in flight.
+        check('stop disarms control', not call('stop_control')['structuredContent']['controlEnabled'])
+        check('input after stop rejected', call('type_text', {'target_app':'com.apple.TextEdit',
+              'text':'THIS MUST NOT BE TYPED'})['isError'])
+        check('stopped input leaves document unchanged', subprocess.run(['osascript','-e',
+              'tell application "TextEdit" to get text of front document'],check=True,capture_output=True).stdout.decode().rstrip('\n') == marker)
         report['nativeInputTest'] = 'passed'
     elif opts.live_input:
         report['nativeInputTest'] = 'blocked_by_macos_permissions'

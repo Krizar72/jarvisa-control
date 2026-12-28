@@ -21,6 +21,8 @@ final class AppModel: ObservableObject {
     @Published var displays: [DisplayOption] = []
     @Published var displayID: CGDirectDisplayID = CGMainDisplayID()
     @Published var targets: [TargetOption] = []
+    @Published private(set) var foregroundName = "—"
+    private var foregroundObservation: NSObjectProtocol?
     @Published var targetPID: pid_t = 0
     @Published var image: CGImage?
     @Published var capturing = false
@@ -51,8 +53,13 @@ final class AppModel: ObservableObject {
 
     init() {
         refreshPermissions(); refreshDisplays(); refreshTargets()
-        if let front = NSWorkspace.shared.frontmostApplication, front.processIdentifier != getpid() {
-            targetPID = front.processIdentifier
+        if !CommandLine.arguments.contains("--mcp") {
+            foregroundName = Foreground.current()?.name ?? "—"
+            foregroundObservation = NSWorkspace.shared.notificationCenter.addObserver(
+                forName: NSWorkspace.didActivateApplicationNotification, object: nil, queue: .main
+            ) { [weak self] _ in
+                MainActor.assumeIsolated { self?.foregroundName = Foreground.current()?.name ?? "—" }
+            }
         }
         engine.onFrame = { [weak self] image in
             guard let self else { return }
@@ -151,7 +158,14 @@ final class AppModel: ObservableObject {
             $0.activationPolicy == .regular && !$0.isTerminated && $0.processIdentifier != getpid()
                 && $0.bundleIdentifier != Bundle.main.bundleIdentifier
         }.map { TargetOption(id: $0.processIdentifier, name: $0.localizedName ?? "App") }.sorted { $0.name < $1.name }
-        if !targets.contains(where: { $0.id == targetPID }) { targetPID = targets.first?.id ?? 0 }
+        if !targets.contains(where: { $0.id == targetPID }) {
+            // Never silently retarget a click or keystroke to the first app in the list.
+            if targetPID == 0, let front = Foreground.current(), targets.contains(where: { $0.id == front.pid }) {
+                targetPID = front.pid
+            } else {
+                targetPID = 0
+            }
+        }
     }
 
     func toggleCapture() {
@@ -196,12 +210,46 @@ final class AppModel: ObservableObject {
 
     func selectPoint(_ point: CGPoint) { x = String(Int(point.x)); y = String(Int(point.y)) }
 
+    // A move does not raise an application or enter the click/keyboard scheduler.
+    // The automatic target applies only to .move. The GUI's action picker is
+    // deliberately not consulted when constructing this single event.
+    @discardableResult
+    func moveImmediately(point: CGPoint, expectedBundle: String?) throws -> Foreground {
+        try Task.checkCancellation()
+        guard controlEnabled, !actionBusy, AXIsProcessTrusted(), CGPreflightPostEventAccess()
+        else { throw ControlError.permissionRequired }
+        let app = try Foreground.resolveMove(expected: expectedBundle)
+        let id = displayID
+        guard CGDisplayIsActive(id) != 0, CGDisplayBounds(id) == bounds else {throw ControlError.invalidPoint}
+        let global = try ControlCore.globalPoint(local:point,displayBounds:bounds)
+        let events = try ControlCore.mouseEvents(.move,at:global)
+        guard events.count == 1, let event = events.first, event.type == .mouseMoved
+        else { throw ControlError.eventUnavailable }
+        try Foreground.noDrag()
+        try Task.checkCancellation()
+        _ = try Foreground.resolveMove(expected:app.bundle,pid:app.pid)
+        event.post(tap:.cghidEventTap)
+        actionOutcome = "sent"
+        stopped = false
+        record("Spostamento inviato.")
+        return app
+    }
+
     func runMouse() {
         do {
             guard let point = selectedPoint else { throw ControlError.invalidPoint }
-            let global = try ControlCore.globalPoint(local: point, displayBounds: bounds)
+            if mouse == .move {
+                try moveImmediately(point: point, expectedBundle: nil)
+                return
+            }
+            let id = displayID, frame = bounds
+            let global = try ControlCore.globalPoint(local: point, displayBounds: frame)
             let events = try ControlCore.mouseEvents(mouse, at: global)
-            schedule(label: "\(mouse.rawValue) a \(x), \(y)") { _ in
+            schedule(label: "\(mouse.rawValue) a \(x), \(y)") { pid in
+                guard CGDisplayIsActive(id) != 0, CGDisplayBounds(id) == frame else { throw ControlError.invalidPoint }
+                try Foreground.noDrag()
+                try Foreground.checkPoint(global,pid:pid)
+                guard Foreground.current()?.pid == pid else {throw ControlError.targetUnavailable}
                 // Down/up pairs are posted together, so cancellation never leaves a button pressed.
                 for event in events { event.post(tap: .cghidEventTap) }
             }
@@ -221,32 +269,37 @@ final class AppModel: ObservableObject {
         let value = text
         guard !value.isEmpty else { return }
         schedule(label: "Scrittura di \(value.count) caratteri") { pid in
+            guard let window = Foreground.focusedWindow(pid) else { throw ControlError.targetUnavailable }
             for character in value {
                 try Task.checkCancellation()
                 guard AXIsProcessTrusted(), CGPreflightPostEventAccess() else { throw ControlError.permissionRequired }
-                guard NSWorkspace.shared.frontmostApplication?.processIdentifier == pid else { throw ControlError.targetUnavailable }
+                guard Foreground.current()?.pid == pid, let active = Foreground.focusedWindow(pid),
+                      CFEqual(active,window) else { throw ControlError.targetUnavailable }
                 for event in try ControlCore.textEvents(character) { event.post(tap: .cghidEventTap) }
-                try await Task.sleep(nanoseconds: 20_000_000)
+                await Task.yield()
             }
         }
     }
 
     private(set) var stopGeneration = UUID()
 
-    // A verified, single-use accessibility target has its own one-second
-    // cancellation window. Never activate a background app on this path.
+    // A verified, single-use accessibility target never activates a background app.
     func runVerifiedButton(_ button: VerifiedButtons.Button) {
         targetPID = button.pid
         schedule(label: "Pulsante verificato", verified: true) { _ in
-            try VerifiedButtons.verify(button)
-            // Drain pending STOP events, then recheck the complete window set.
-            try await Task.sleep(nanoseconds: 1_000_000)
+            // consume() already checked this ticket. Recheck after queued STOPs.
             try Task.checkCancellation()
             guard self.controlEnabled else { throw ControlError.permissionRequired }
             try VerifiedButtons.verify(button)
             try Task.checkCancellation()
             try VerifiedButtons.press(button)
         }
+    }
+
+    func waitForAction() async throws {
+        guard let task = actionTask else { throw ControlError.targetUnavailable }
+        await task.value
+        try Task.checkCancellation()
     }
 
     private func schedule(label: String, verified: Bool = false,
@@ -257,6 +310,8 @@ final class AppModel: ObservableObject {
         guard pid != 0, let target = NSRunningApplication(processIdentifier: pid), !target.isTerminated else {
             record(ControlError.targetUnavailable.localizedDescription); return
         }
+        let initialPID = Foreground.current()?.pid
+        let initialWindow = initialPID == pid && !verified ? Foreground.focusedWindow(pid) : nil
         actionBusy = true; stopped = false
         actionOutcome = "pending"
         let generation = UUID(); actionGeneration = generation
@@ -265,26 +320,50 @@ final class AppModel: ObservableObject {
                 if actionGeneration == generation { actionBusy = false; actionTask = nil }
             }
             do {
-                for second in (1...(verified ? 1 : 3)).reversed() {
-                    record("\(label) tra \(second) s · Esc per annullare")
-                    try await Task.sleep(nanoseconds: 1_000_000_000)
-                }
                 try Task.checkCancellation()
                 guard controlEnabled, AXIsProcessTrusted(), CGPreflightPostEventAccess() else { throw ControlError.permissionRequired }
                 guard !target.isTerminated else { throw ControlError.targetUnavailable }
-                if !verified && NSWorkspace.shared.frontmostApplication?.processIdentifier != pid {
-                    target.activate(options: [.activateIgnoringOtherApps])
-                    NSApp.hide(nil)
-                    try await Task.sleep(nanoseconds: 250_000_000)
+                if Foreground.current()?.pid != pid {
+                    guard !verified, initialPID != pid, Foreground.current()?.pid == initialPID,
+                          target.activate(options: [.activateIgnoringOtherApps]) else { throw ControlError.targetUnavailable }
+                    if NSApp.isActive { NSApp.hide(nil) }
+                    // Only wait while macOS is actually changing focus. Do not retry
+                    // activation or steal focus back after a third app takes over.
+                    let deadline = ProcessInfo.processInfo.systemUptime + 0.6
+                    while Foreground.current()?.pid != pid {
+                        let observed = Foreground.current()?.pid
+                        guard (observed == nil || observed == initialPID || observed == pid),
+                              !target.isTerminated, ProcessInfo.processInfo.systemUptime < deadline
+                        else { throw ControlError.targetUnavailable }
+                        if observed == pid { break }
+                        try await Task.sleep(nanoseconds: 5_000_000)
+                    }
                 }
                 try Task.checkCancellation()
-                guard NSWorkspace.shared.frontmostApplication?.processIdentifier == pid else { throw ControlError.targetUnavailable }
+                guard actionGeneration == generation, controlEnabled, AXIsProcessTrusted(),
+                      CGPreflightPostEventAccess(), !target.isTerminated,
+                      Foreground.current()?.pid == pid else { throw ControlError.targetUnavailable }
+                if let original = initialWindow {
+                    guard let current = Foreground.focusedWindow(pid), CFEqual(original,current)
+                    else { throw ControlError.targetUnavailable }
+                }
                 try await operation(pid)
+                guard actionGeneration == generation else {return}
                 actionOutcome = "sent"
                 record("Eventi inviati: \(label).")
-            } catch is CancellationError { /* stop already records the outcome */ }
-            catch { actionOutcome = "failed"; record(error.localizedDescription) }
+            } catch is CancellationError { /* STOP records the outcome */ }
+            catch {
+                guard actionGeneration == generation else {return}
+                actionOutcome = "failed"; record(error.localizedDescription)
+            }
         }
+    }
+
+    static let stopMessage = Notification.Name("it.krizar.jarvisa-control.stop.v1")
+    func stopAllSessions() {
+        emergencyStop()
+        DistributedNotificationCenter.default().postNotificationName(Self.stopMessage,
+            object: nil, userInfo: nil, deliverImmediately: true)
     }
 
     func emergencyStop() {

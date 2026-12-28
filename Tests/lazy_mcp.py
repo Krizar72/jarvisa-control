@@ -24,7 +24,7 @@ expected_tools = {
     'inspect_buttons', 'press_button', 'enable_control', 'stop_control', 'mouse',
     'type_text', 'press_key',
 }
-assert version == '2.0.0-beta.2'
+assert version == '2.0.0-beta.3'
 assert f'/jarvisa-control/{version}/lazy-mcp.rb' in config['args'][-1]
 marketplace = json.loads((root / 'plugin-marketplace/.agents/plugins/marketplace.json').read_text())
 assert marketplace['name'] == 'jarvisa-local'

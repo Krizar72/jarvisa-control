@@ -1,14 +1,14 @@
 {
   "name": "jarvisa-control",
-  "version": "2.0.0-beta.2",
+  "version": "2.0.0-beta.3",
   "description": "Legge fino a tre monitor e controlla i pulsanti nativi, il mouse e la tastiera del Mac con Jarvisa Control.",
   "author": {
     "name": "Krizar"
   },
   "interface": {
     "displayName": "Jarvisa Control",
-    "shortDescription": "Più monitor e pulsanti verificati sul Mac",
-    "longDescription": "Jarvisa Control 2.0 collega il Mac a un assistente compatibile tramite 12 strumenti MCP. Il progetto indipendente punta ad avvicinarsi a Skydive. Puoi leggere più monitor, individuare i pulsanti dell’app in primo piano e verificare il risultato di ogni azione. Il controllo parte disattivato. Esc interrompe i comandi in attesa.",
+    "shortDescription": "App attiva e comandi immediati sul Mac",
+    "longDescription": "Jarvisa Control 2.0 collega il Mac a un assistente compatibile tramite 12 strumenti MCP. Il progetto indipendente punta ad avvicinarsi a Skydive. Puoi leggere più monitor, individuare i pulsanti dell’app in primo piano e verificare il risultato di ogni azione. Il controllo parte disattivato. I comandi partono appena il bersaglio è pronto. Esc e STOP interrompono il lavoro ancora in corso.",
     "developerName": "Krizar",
     "category": "Productivity",
     "capabilities": [

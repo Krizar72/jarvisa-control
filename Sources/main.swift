@@ -1,12 +1,46 @@
 import AppKit
 import SwiftUI
 import Carbon
+import Combine
 
 @MainActor
 final class AppDelegate: NSObject, NSApplicationDelegate {
     var window: NSWindow!
     var model: AppModel!
-    var statusItem: NSStatusItem!
+    private var statusItem: NSStatusItem?
+    private var enabledObserver: AnyCancellable?
+
+    private func updateMenu(armed: Bool) {
+        if isMCP && !armed {
+            if let item = statusItem { NSStatusBar.system.removeStatusItem(item) }
+            statusItem = nil
+            return
+        }
+        guard statusItem == nil else { return }
+        let menu = NSMenu()
+        if !isMCP {
+            menu.addItem(withTitle: "Mostra Jarvisa Control", action: #selector(showWindow), keyEquivalent: "")
+            let snapshot = menu.addItem(withTitle: "Snapshot nella chat", action: #selector(takeSnapshot), keyEquivalent: "s")
+            snapshot.keyEquivalentModifierMask = [.command, .option, .control]
+        }
+        menu.addItem(withTitle: "STOP controllo", action: #selector(stopControl), keyEquivalent: "")
+        if !isMCP {
+            menu.addItem(.separator())
+            menu.addItem(withTitle: "Esci", action: #selector(quit), keyEquivalent: "q")
+        }
+        for item in menu.items { item.target = self }
+        let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
+        item.button?.image = NSImage(systemSymbolName: isMCP ? "stop.circle.fill" : "cursorarrow.motionlines",
+            accessibilityDescription: isMCP ? "Jarvisa · STOP controllo" : "Jarvisa Control")
+        item.button?.toolTip = isMCP ? "Controllo attivo · Esc per fermare" : "Jarvisa Control"
+        item.menu = menu
+        statusItem = item
+    }
+
+    // Only STOP is accepted across processes. Enabling control always stays local.
+    @objc private func receivedStop(_ notification: Notification) {
+        model.emergencyStop()
+    }
     var mcpServer: MCPServer?
     var snapshotHotKey: EventHotKeyRef?
     var snapshotHandler: EventHandlerRef?
@@ -26,19 +60,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             NSApp.activate(ignoringOtherApps: true)
         }
 
-        let menu = NSMenu()
-        menu.addItem(withTitle: "Mostra Jarvisa Control", action: #selector(showWindow), keyEquivalent: "")
-        if !isMCP {
-            let snapshot = menu.addItem(withTitle: "Snapshot nella chat", action: #selector(takeSnapshot), keyEquivalent: "s")
-            snapshot.keyEquivalentModifierMask = [.command, .option, .control]
+        DistributedNotificationCenter.default().addObserver(self, selector: #selector(receivedStop(_:)),
+            name: AppModel.stopMessage, object: nil, suspensionBehavior: .deliverImmediately)
+        enabledObserver = model.$controlEnabled.removeDuplicates().sink { [weak self] value in
+            self?.updateMenu(armed: value)
         }
-        menu.addItem(withTitle: "STOP controllo", action: #selector(stopControl), keyEquivalent: "")
-        menu.addItem(.separator())
-        menu.addItem(withTitle: "Esci", action: #selector(quit), keyEquivalent: "q")
-        for item in menu.items { item.target = self }
-        statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
-        statusItem.button?.image = NSImage(systemSymbolName: "cursorarrow.motionlines", accessibilityDescription: "Jarvisa Control")
-        statusItem.menu = menu
 
         let mainMenu = NSMenu()
         let appItem = NSMenuItem(); mainMenu.addItem(appItem)
@@ -116,8 +142,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         window.makeKeyAndOrderFront(nil); NSApp.activate(ignoringOtherApps: true)
     }
     @objc func takeSnapshot() { model.takeSnapshot() }
-    @objc func stopControl() { model.emergencyStop() }
-    @objc func quit() { model.emergencyStop(); NSApp.terminate(nil) }
+    @objc func stopControl() { model.stopAllSessions() }
+    @objc func quit() { model.stopAllSessions(); NSApp.terminate(nil) }
     func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool { showWindow(); return true }
     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool { false }
 }

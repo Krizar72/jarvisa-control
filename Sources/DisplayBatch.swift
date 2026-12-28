@@ -14,8 +14,8 @@ enum DisplayBatch {
         guard #available(macOS 14.0, *) else {
             throw failure("La cattura simultanea richiede macOS 14. Usa capture_screen.")
         }
-        guard (2...3).contains(ids.count), Set(ids).count == ids.count else {
-            throw failure("Seleziona due o tre monitor distinti.")
+        guard (1...3).contains(ids.count), Set(ids).count == ids.count else {
+            throw failure("Seleziona da uno a tre monitor distinti.")
         }
         let job = Job(ids: ids, layout: try layout(for: ids))
         defer { withExtendedLifetime(job) {} }
@@ -131,6 +131,7 @@ enum DisplayBatch {
                     throw failure("Disposizione dei monitor cambiata o tempo scaduto.")
                 }
                 let metadata: [String: Any] = [
+                    "frontmost_app": Foreground.payload,
                     "display_id": id, "image_width": width, "image_height": height,
                     "width_points": bounds.width, "height_points": bounds.height,
                     "origin_x": bounds.minX, "origin_y": bounds.minY,
