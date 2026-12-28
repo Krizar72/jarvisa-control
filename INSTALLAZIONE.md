@@ -4,7 +4,7 @@ L’app richiede macOS 13 o successivo. Per catturare due o tre monitor in una r
 
 ## 1. Scarica e verifica
 
-Scarica lo [ZIP di Jarvisa Control 2.0.0-beta.3](https://github.com/Krizar72/jarvisa-control/raw/main/downloads/Jarvisa-Control-2.0.0-beta.3-macOS-universal.zip) e il [file di verifica](https://github.com/Krizar72/jarvisa-control/raw/main/downloads/Jarvisa-Control-2.0.0-beta.3-macOS-universal.zip.sha256) dalla cartella `downloads` del repository.
+Scarica lo [ZIP di Jarvisa Control 2.0.0-beta.3](https://github.com/Krizar72/jarvisa-control/releases/download/v2.0.0-beta.3/Jarvisa-Control-2.0.0-beta.3-macOS-universal.zip) e il [file di verifica](https://github.com/Krizar72/jarvisa-control/releases/download/v2.0.0-beta.3/Jarvisa-Control-2.0.0-beta.3-macOS-universal.zip.sha256) dalla [release v2.0.0-beta.3](https://github.com/Krizar72/jarvisa-control/releases/tag/v2.0.0-beta.3).
 
 Per controllare il download, nella cartella che contiene entrambi i file esegui
 

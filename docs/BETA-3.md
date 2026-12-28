@@ -1,6 +1,6 @@
 # Jarvisa Control 2.0 beta 3 · build 2004
 
-[Installazione](../INSTALLAZIONE.md) · [English](ENGLISH.md) · [Prove precedenti](BETA-2.md)
+[Release v2.0.0-beta.3](https://github.com/Krizar72/jarvisa-control/releases/tag/v2.0.0-beta.3) · [Installazione](../INSTALLAZIONE.md) · [English](ENGLISH.md) · [Prove precedenti](BETA-2.md)
 
 ## Come verificare l’app attiva
 

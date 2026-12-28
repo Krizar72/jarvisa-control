@@ -2,7 +2,7 @@
 
 **Jarvisa aims to bring the Skydive experience closer to Mac users.** Describe an outcome, let the assistant inspect the screen, and check what changed after each action. Jarvisa is an independent project by Krizar, developed with Codex. It is not affiliated with OpenAI.
 
-[Download the universal Mac app](https://github.com/Krizar72/jarvisa-control/raw/main/downloads/Jarvisa-Control-2.0.0-beta.3-macOS-universal.zip) · [SHA-256](https://github.com/Krizar72/jarvisa-control/raw/main/downloads/Jarvisa-Control-2.0.0-beta.3-macOS-universal.zip.sha256) · [Italian guide](../INSTALLAZIONE.md) · [Beta 3 measurements](BETA-3.md)
+[Download the universal Mac app](https://github.com/Krizar72/jarvisa-control/releases/download/v2.0.0-beta.3/Jarvisa-Control-2.0.0-beta.3-macOS-universal.zip) · [SHA-256](https://github.com/Krizar72/jarvisa-control/releases/download/v2.0.0-beta.3/Jarvisa-Control-2.0.0-beta.3-macOS-universal.zip.sha256) · [Italian guide](../INSTALLAZIONE.md) · [Beta 3 measurements](BETA-3.md)
 
 ## Jarvisa Control 2.0 beta 3 · build 2004
 

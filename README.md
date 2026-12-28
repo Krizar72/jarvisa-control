@@ -2,7 +2,7 @@
 
 **Jarvisa Control 2.0 beta 3** · build 2004 · macOS 13+ · Apple Silicon e Intel · 12 strumenti MCP
 
-[Scarica l’app universale](https://github.com/Krizar72/jarvisa-control/raw/main/downloads/Jarvisa-Control-2.0.0-beta.3-macOS-universal.zip) · [SHA-256](https://github.com/Krizar72/jarvisa-control/raw/main/downloads/Jarvisa-Control-2.0.0-beta.3-macOS-universal.zip.sha256) · [Installazione](INSTALLAZIONE.md) · [Novità e prove](docs/BETA-3.md) · [English](docs/ENGLISH.md)
+[Scarica l’app universale](https://github.com/Krizar72/jarvisa-control/releases/download/v2.0.0-beta.3/Jarvisa-Control-2.0.0-beta.3-macOS-universal.zip) · [SHA-256](https://github.com/Krizar72/jarvisa-control/releases/download/v2.0.0-beta.3/Jarvisa-Control-2.0.0-beta.3-macOS-universal.zip.sha256) · [Installazione](INSTALLAZIONE.md) · [Novità e prove](docs/BETA-3.md) · [English](docs/ENGLISH.md)
 
 **L’obiettivo di Jarvisa è avvicinarsi all’esperienza di Skydive sul Mac.** Tu descrivi il risultato che vuoi ottenere. L’assistente osserva le finestre, sceglie un’azione e verifica cosa è cambiato prima di continuare. Se trova due pulsanti uguali, si ferma.
 
